@@ -27,6 +27,8 @@ pnpm dev
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000), enter a directory path (or use the folder browser), and hit Scan. Use `~` to scan your home directory. The development and production servers both listen only on this Mac.
 
+When scanning `/`, choose **Internal disk only** to skip volumes mounted under `/Volumes`. You can scan one of those volumes by selecting it in the folder browser. Every scan counts files at all depths. The chart shows four levels by default, with a control for how much detail to display.
+
 ## Tech stack
 
 - Next.js 16 + React 19 + TypeScript

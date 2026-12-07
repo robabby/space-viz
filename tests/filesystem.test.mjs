@@ -140,6 +140,10 @@ test('Depth limits the displayed levels while keeping deeper files in the totals
 
   const shallow = await request('scan', { path: folder, depth: '2' });
   const deep = await request('scan', { path: folder, depth: '6' });
+  const defaultDepth = await request('scan', { path: folder });
+  const fourLevels = await request('scan', { path: folder, depth: '4' });
+  assert.equal(defaultDepth.status, 200);
+  assert.deepEqual(defaultDepth.data.root, fourLevels.data.root);
   for (const result of [shallow, deep]) {
     assert.equal(result.status, 200);
     assert.equal(result.data.fileCount, 1);
@@ -151,6 +155,19 @@ test('Depth limits the displayed levels while keeping deeper files in the totals
   const nestedFile = deep.data.root.children[0].children[0].children[0].children[0].children[0];
   assert.equal(nestedFile.name, '.hidden-file');
   assert.equal(nestedFile.hidden, true);
+});
+
+test('Root scope is validated and a selected folder is scanned directly', async () => {
+  const invalid = await request('scan', { path: fixture, scope: 'invalid' });
+  assert.equal(invalid.status, 400);
+
+  const folder = join(fixture, 'selected');
+  await mkdir(folder);
+  await writeFile(join(folder, 'file.txt'), 'fixture');
+  const scan = await request('scan', { path: folder, scope: 'internal' });
+  assert.equal(scan.status, 200);
+  assert.equal(scan.data.scope, 'all');
+  assert.equal(scan.data.fileCount, 1);
 });
 
 test('A second scan receives a conflict while Browse remains available', async () => {
