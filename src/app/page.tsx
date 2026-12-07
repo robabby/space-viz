@@ -1,94 +1,78 @@
-"use client";
+'use client';
 
-import { useState, useCallback } from "react";
-import {
-  Search,
-  ChevronRight,
-  Disc3,
-  LayoutGrid,
-  Loader2,
-  FolderOpen,
-  FolderSearch,
-  HardDrive,
-  Clock,
-  Files,
-  EyeOff,
-  ExternalLink,
-} from "lucide-react";
-import { SunburstChart } from "@/components/sunburst-chart";
-import { TreemapChart } from "@/components/treemap-chart";
-import { FolderBrowser } from "@/components/folder-browser";
-import { formatBytes } from "@/lib/format";
-import type { FileNode, ScanResult } from "@/lib/types";
+import { useCallback, useRef, useState } from 'react';
+import { ChevronRight, Clock, Disc3, Files, HardDrive, LayoutGrid, Loader2, Search } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { ContentsTable } from '@/components/contents-table';
+import { FolderBrowser } from '@/components/folder-browser';
+import { SunburstChart } from '@/components/sunburst-chart';
+import { TreemapChart } from '@/components/treemap-chart';
+import { formatBytes } from '@/lib/format';
+import { DEFAULT_SCAN_DEPTH, SCAN_DEPTHS } from '@/lib/scan-options';
+import type { FormEventHandler } from 'react';
+import type { FileNode, ScanResult } from '@/lib/types';
 
-type ViewMode = "sunburst" | "treemap";
+type ViewMode = 'sunburst' | 'treemap';
+
+interface ScanFields {
+  path: string;
+  depth: string;
+}
 
 export default function Home() {
-  const [path, setPath] = useState("~");
-  const [depth, setDepth] = useState(4);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>("sunburst");
+  const [viewMode, setViewMode] = useState<ViewMode>('sunburst');
   const [breadcrumbs, setBreadcrumbs] = useState<FileNode[]>([]);
-  const [browserOpen, setBrowserOpen] = useState(false);
+  const scanPending = useRef(false);
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting: loading },
+  } = useForm<ScanFields>({
+    defaultValues: { path: '~', depth: String(DEFAULT_SCAN_DEPTH) },
+  });
 
-  const currentData =
-    breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : result?.root;
+  const currentData = breadcrumbs.at(-1) ?? result?.root;
+  const error = errors.path?.message ?? errors.root?.scan?.message;
 
-  const scan = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setBreadcrumbs([]);
+  const submitScan: FormEventHandler<HTMLFormElement> = async (event) => {
+    event.preventDefault();
+    if (scanPending.current) return;
+
+    scanPending.current = true;
     try {
-      const res = await fetch(
-        `/api/scan?path=${encodeURIComponent(path)}&depth=${depth}`
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Scan failed");
-        return;
-      }
-      setResult(data);
-      // Show the resolved path the server actually scanned
-      if (data.root?.path) setPath(data.root.path);
-    } catch (e) {
-      setError("Failed to connect to server");
+      await handleSubmit(async (fields) => {
+        try {
+          const params = new URLSearchParams({ path: fields.path, depth: fields.depth });
+          const response = await fetch(`/api/scan?${params}`);
+          const data: ScanResult | { error: string } = await response.json();
+          if ('error' in data) {
+            setError('root.scan', { message: data.error });
+            return;
+          }
+
+          setResult(data);
+          setBreadcrumbs([]);
+          setValue('path', data.root.path);
+        } catch {
+          setError('root.scan', { message: 'Could not reach Space Viz. Try scanning again.' });
+        }
+      })(event);
     } finally {
-      setLoading(false);
+      scanPending.current = false;
     }
-  }, [path, depth]);
+  };
 
-  const handleNavigate = useCallback(
-    (node: FileNode) => {
-      if (!node.children || node.children.length === 0) return;
-      setBreadcrumbs((prev) => [...prev, node]);
-    },
-    []
-  );
+  const handleNavigate = useCallback((node: FileNode) => {
+    if (!node.children?.length) return;
+    setBreadcrumbs((previous) => [...previous, node]);
+  }, []);
 
-  const handleBreadcrumbClick = useCallback(
-    (index: number) => {
-      if (index === -1) {
-        setBreadcrumbs([]);
-      } else {
-        setBreadcrumbs((prev) => prev.slice(0, index + 1));
-      }
-    },
-    []
-  );
-
-  const handleReveal = useCallback(async (filePath: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      await fetch("/api/reveal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: filePath }),
-      });
-    } catch {
-      // silently fail
-    }
+  const handleBreadcrumbClick = useCallback((index: number) => {
+    setBreadcrumbs((previous) => previous.slice(0, index + 1));
   }, []);
 
   return (
@@ -109,65 +93,61 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Controls */}
       <div className="border-b border-[var(--color-ridge)] bg-[var(--color-hull)]">
-        <div className="max-w-6xl mx-auto px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
+        <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+          <form noValidate onSubmit={submitScan} className="flex flex-wrap items-center gap-3">
+            <div className="relative w-full min-w-0 sm:w-auto sm:flex-1">
+              <label htmlFor="scan-path" className="sr-only">Directory path</label>
               <input
+                id="scan-path"
                 type="text"
-                value={path}
-                onChange={(e) => setPath(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && scan()}
+                readOnly={loading}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={Boolean(errors.path)}
+                aria-describedby={errors.path ? 'scan-error' : undefined}
                 placeholder="Enter directory path..."
-                className="w-full bg-[var(--color-panel)] border border-[var(--color-ridge)] rounded-lg pl-4 pr-12 py-2.5
-                  text-sm font-[var(--font-display)] text-[var(--color-bright)]
-                  placeholder:text-[var(--color-muted)]
-                  focus:outline-none focus:border-[var(--color-teal-3)] focus:ring-1 focus:ring-[var(--color-teal-3)]
-                  transition-colors"
+                {...register('path', { required: 'Enter a directory path.' })}
+                className="w-full rounded-lg border border-[var(--color-ridge)] bg-[var(--color-panel)]
+                  py-2.5 pl-4 pr-12 font-[var(--font-display)] text-sm text-[var(--color-bright)]
+                  placeholder:text-[var(--color-dim)] focus:border-[var(--color-teal-3)]
+                  focus:ring-1 focus:ring-[var(--color-teal-3)] focus:outline-none"
               />
-              <button
-                onClick={() => setBrowserOpen(true)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md
-                  text-[var(--color-muted)] hover:text-[var(--color-teal-4)] hover:bg-[var(--color-ridge)]
-                  transition-colors"
-                title="Browse folders"
-              >
-                <FolderSearch size={16} />
-              </button>
+              <FolderBrowser
+                disabled={loading}
+                onSelect={(path) => {
+                  setValue('path', path, { shouldDirty: true });
+                  clearErrors();
+                }}
+              />
             </div>
+            <label htmlFor="scan-depth" className="sr-only">Chart depth</label>
             <select
-              value={depth}
-              onChange={(e) => setDepth(Number(e.target.value))}
-              className="bg-[var(--color-panel)] border border-[var(--color-ridge)] rounded-lg px-3 py-2.5
-                text-sm font-[var(--font-display)] text-[var(--color-dim)]
-                focus:outline-none focus:border-[var(--color-teal-3)]
-                transition-colors appearance-none cursor-pointer"
+              id="scan-depth"
+              disabled={loading}
+              {...register('depth')}
+              className="cursor-pointer rounded-lg border border-[var(--color-ridge)]
+                bg-[var(--color-panel)] px-3 py-2.5 font-[var(--font-display)] text-sm
+                text-[var(--color-dim)] focus:border-[var(--color-teal-3)]"
             >
-              {[2, 3, 4, 5, 6].map((d) => (
-                <option key={d} value={d}>
-                  {d} levels
-                </option>
+              {SCAN_DEPTHS.map((depth) => (
+                <option key={depth} value={depth}>{depth} levels</option>
               ))}
             </select>
             <button
-              onClick={scan}
+              type="submit"
               disabled={loading}
-              className="flex items-center gap-2 bg-[var(--color-teal-3)] hover:bg-[var(--color-teal-4)]
-                disabled:opacity-50 disabled:cursor-not-allowed
-                text-[var(--color-void)] font-[var(--font-display)] text-sm font-semibold
-                px-5 py-2.5 rounded-lg transition-colors"
+              className="flex items-center gap-2 rounded-lg bg-[var(--color-teal-3)] px-5 py-2.5
+                font-[var(--font-display)] text-sm font-semibold text-[var(--color-void)]
+                transition-colors hover:bg-[var(--color-teal-4)] disabled:cursor-not-allowed
+                disabled:opacity-50"
             >
-              {loading ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <Search size={16} />
-              )}
+              {loading ? <Loader2 size={16} className="motion-safe:animate-spin" /> : <Search size={16} />}
               Scan
             </button>
-          </div>
+          </form>
           {error && (
-            <p className="mt-2 text-sm text-[var(--color-rose)] font-[var(--font-display)]">
+            <p id="scan-error" role="alert" className="mt-2 font-[var(--font-display)] text-sm text-[var(--color-rose)]">
               {error}
             </p>
           )}
@@ -185,17 +165,17 @@ export default function Home() {
             <p className="text-[var(--color-dim)] font-[var(--font-display)] text-sm">
               Enter a directory path and hit Scan
             </p>
-            <p className="text-[var(--color-muted)] text-xs mt-1">
+            <p className="mt-1 text-xs text-[var(--color-dim)]">
               Use ~ for home directory
             </p>
           </div>
         )}
 
         {loading && (
-          <div className="flex flex-col items-center justify-center h-[60vh]">
+          <div role="status" className="flex flex-col items-center justify-center h-[60vh]">
             <Loader2
               size={32}
-              className="animate-spin text-[var(--color-teal-4)] mb-3"
+              className="mb-3 motion-safe:animate-spin text-[var(--color-teal-4)]"
             />
             <p className="text-[var(--color-dim)] font-[var(--font-display)] text-sm">
               Scanning filesystem...
@@ -204,16 +184,16 @@ export default function Home() {
         )}
 
         {result && !loading && currentData && (
-          <div className="max-w-6xl mx-auto px-6 py-6">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
             {/* Stats bar */}
-            <div className="flex items-center gap-6 mb-6">
+            <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
               <div className="flex items-center gap-2 text-xs font-[var(--font-display)] text-[var(--color-dim)]">
                 <HardDrive size={13} className="text-[var(--color-teal-3)]" />
                 {formatBytes(result.totalSize)}
               </div>
               <div className="flex items-center gap-2 text-xs font-[var(--font-display)] text-[var(--color-dim)]">
                 <Files size={13} className="text-[var(--color-teal-3)]" />
-                {result.fileCount.toLocaleString()} items
+                {result.fileCount.toLocaleString()} {result.fileCount === 1 ? 'file' : 'files'}
               </div>
               <div className="flex items-center gap-2 text-xs font-[var(--font-display)] text-[var(--color-dim)]">
                 <Clock size={13} className="text-[var(--color-teal-3)]" />
@@ -225,7 +205,9 @@ export default function Home() {
               {/* View toggle */}
               <div className="flex items-center bg-[var(--color-hull)] border border-[var(--color-ridge)] rounded-lg p-0.5">
                 <button
-                  onClick={() => setViewMode("sunburst")}
+                  type="button"
+                  aria-pressed={viewMode === 'sunburst'}
+                  onClick={() => setViewMode('sunburst')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-[var(--font-display)] transition-colors ${
                     viewMode === "sunburst"
                       ? "bg-[var(--color-teal-1)] text-[var(--color-teal-4)]"
@@ -236,7 +218,9 @@ export default function Home() {
                   Sunburst
                 </button>
                 <button
-                  onClick={() => setViewMode("treemap")}
+                  type="button"
+                  aria-pressed={viewMode === 'treemap'}
+                  onClick={() => setViewMode('treemap')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-[var(--font-display)] transition-colors ${
                     viewMode === "treemap"
                       ? "bg-[var(--color-teal-1)] text-[var(--color-teal-4)]"
@@ -251,22 +235,22 @@ export default function Home() {
 
             {/* Breadcrumbs */}
             {breadcrumbs.length > 0 && (
-              <div className="flex items-center gap-1 mb-4 text-xs font-[var(--font-display)]">
+              <div className="mb-4 flex flex-wrap items-center gap-1 text-xs font-[var(--font-display)]">
                 <button
                   onClick={() => handleBreadcrumbClick(-1)}
-                  className="text-[var(--color-teal-4)] hover:text-[var(--color-teal-5)] transition-colors"
+                  className="max-w-full truncate text-[var(--color-teal-4)] hover:text-[var(--color-teal-5)]"
                 >
                   {result.root.name}
                 </button>
                 {breadcrumbs.map((crumb, i) => (
-                  <span key={i} className="flex items-center gap-1">
+                  <span key={crumb.path} className="flex max-w-full items-center gap-1">
                     <ChevronRight
                       size={12}
                       className="text-[var(--color-muted)]"
                     />
                     <button
                       onClick={() => handleBreadcrumbClick(i)}
-                      className={`transition-colors ${
+                      className={`truncate transition-colors ${
                         i === breadcrumbs.length - 1
                           ? "text-[var(--color-bright)]"
                           : "text-[var(--color-teal-4)] hover:text-[var(--color-teal-5)]"
@@ -294,85 +278,10 @@ export default function Home() {
               )}
             </div>
 
-            {/* Top folders table */}
-            {currentData.children && currentData.children.length > 0 && (
-              <div className="mt-6 bg-[var(--color-hull)] border border-[var(--color-ridge)] rounded-xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-[var(--color-ridge)]">
-                  <h2 className="text-xs font-[var(--font-display)] font-semibold text-[var(--color-dim)] uppercase tracking-wider">
-                    Contents
-                  </h2>
-                </div>
-                <div className="divide-y divide-[var(--color-ridge)]">
-                  {currentData.children.map((child, i) => {
-                    const pct =
-                      currentData.size > 0
-                        ? (child.size / currentData.size) * 100
-                        : 0;
-                    return (
-                      <div
-                        key={i}
-                        className={`flex items-center gap-3 px-4 py-2.5 text-sm ${
-                          child.children
-                            ? "cursor-pointer hover:bg-[var(--color-panel)] transition-colors"
-                            : ""
-                        }`}
-                        onClick={() =>
-                          child.children && handleNavigate(child)
-                        }
-                      >
-                        <div className="w-5 text-center">
-                          {child.children ? (
-                            <FolderOpen
-                              size={14}
-                              className="text-[var(--color-teal-3)]"
-                            />
-                          ) : (
-                            <div className="w-2 h-2 rounded-full bg-[var(--color-ridge)] mx-auto" />
-                          )}
-                        </div>
-                        <span className="flex-1 font-[var(--font-display)] text-xs text-[var(--color-bright)] truncate flex items-center gap-2">
-                          {child.name}
-                          {child.hidden && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--color-ridge)] text-[10px] text-[var(--color-muted)] shrink-0" title="Hidden in Finder — use Cmd+Shift+. to reveal">
-                              <EyeOff size={9} />
-                              hidden
-                            </span>
-                          )}
-                        </span>
-                        <button
-                          onClick={(e) => handleReveal(child.path, e)}
-                          className="p-1 rounded hover:bg-[var(--color-ridge)] text-[var(--color-muted)] hover:text-[var(--color-teal-4)] transition-colors shrink-0"
-                          title="Reveal in Finder"
-                        >
-                          <ExternalLink size={12} />
-                        </button>
-                        <div className="w-32 h-1.5 bg-[var(--color-panel)] rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[var(--color-teal-3)] rounded-full transition-all"
-                            style={{ width: `${Math.max(pct, 0.5)}%` }}
-                          />
-                        </div>
-                        <span className="w-20 text-right font-[var(--font-display)] text-xs text-[var(--color-dim)]">
-                          {formatBytes(child.size)}
-                        </span>
-                        <span className="w-14 text-right font-[var(--font-display)] text-xs text-[var(--color-muted)]">
-                          {pct.toFixed(1)}%
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <ContentsTable key={currentData.path} data={currentData} onNavigate={handleNavigate} />
           </div>
         )}
       </main>
-
-      <FolderBrowser
-        open={browserOpen}
-        onClose={() => setBrowserOpen(false)}
-        onSelect={(selectedPath) => setPath(selectedPath)}
-      />
     </div>
   );
 }

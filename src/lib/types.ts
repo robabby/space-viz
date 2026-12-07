@@ -12,3 +12,9 @@ export interface ScanResult {
   fileCount: number;
   scanDuration: number;
 }
+
+export interface BrowseResult {
+  current: string;
+  parent: string;
+  entries: Array<{ name: string; path: string; isDirectory: boolean }>;
+}

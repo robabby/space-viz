@@ -1,61 +1,34 @@
-import { NextRequest, NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
-
-interface BrowseEntry {
-  name: string;
-  path: string;
-  isDirectory: boolean;
-}
+import { NextResponse } from 'next/server';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { pathError, rejectNonLocalRequest, resolveLocalPath } from '@/lib/local-filesystem';
+import type { NextRequest } from 'next/server';
+import type { BrowseResult } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  const dirPath = searchParams.get("path") || os.homedir();
+  const rejected = rejectNonLocalRequest(request);
+  if (rejected) return rejected;
 
-  const resolved = dirPath === "~" ? os.homedir() : path.resolve(dirPath);
-
-  if (!fs.existsSync(resolved)) {
-    return NextResponse.json(
-      { error: `Path not found: ${resolved}` },
-      { status: 400 }
-    );
-  }
-
+  const resolved = resolveLocalPath(request.nextUrl.searchParams.get('path') || '~');
   try {
-    const entries = fs.readdirSync(resolved, { withFileTypes: true });
-    const dirs: BrowseEntry[] = [];
-
-    for (const entry of entries) {
-      // Skip non-directories and system files
-      if (!entry.isDirectory()) continue;
-      if (entry.name === ".DS_Store") continue;
-
-      const fullPath = path.join(resolved, entry.name);
-      dirs.push({
+    const entries = (await readdir(resolved, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => ({
         name: entry.name,
-        path: fullPath,
+        path: path.join(resolved, entry.name),
         isDirectory: true,
-      });
-    }
+      }));
 
-    // Sort: non-hidden first, then alphabetically
-    dirs.sort((a, b) => {
-      const aHidden = a.name.startsWith(".");
-      const bHidden = b.name.startsWith(".");
+    entries.sort((a, b) => {
+      const aHidden = a.name.startsWith('.');
+      const bHidden = b.name.startsWith('.');
       if (aHidden !== bHidden) return aHidden ? 1 : -1;
       return a.name.localeCompare(b.name);
     });
 
-    return NextResponse.json({
-      current: resolved,
-      parent: path.dirname(resolved),
-      entries: dirs,
-    });
-  } catch {
-    return NextResponse.json(
-      { error: "Cannot read directory" },
-      { status: 403 }
-    );
+    const result: BrowseResult = { current: resolved, parent: path.dirname(resolved), entries };
+    return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    return pathError(error);
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useCallback, useState } from "react";
+import { useRef, useEffect, useCallback } from 'react';
 import * as d3Hierarchy from "d3-hierarchy";
 import * as d3Shape from "d3-shape";
 import * as d3Interpolate from "d3-interpolate";
@@ -29,7 +29,6 @@ const TEAL_RANGE = [
 export function SunburstChart({ data, onNavigate }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  const [hoveredPath, setHoveredPath] = useState<string | null>(null);
 
   const size = 560;
   const radius = size / 2;
@@ -61,11 +60,12 @@ export function SunburstChart({ data, onNavigate }: Props) {
       .padRadius(radius / 2);
 
     const svg = svgRef.current;
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const tooltip = tooltipRef.current;
+    if (tooltip) tooltip.style.display = 'none';
 
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.setAttribute("transform", `translate(${radius},${radius})`);
-    svg.appendChild(g);
+    svg.replaceChildren(g);
 
     const nodes = root.descendants().filter((d) => d.depth > 0);
 
@@ -90,16 +90,19 @@ export function SunburstChart({ data, onNavigate }: Props) {
       pathEl.style.cursor = node.children ? "pointer" : "default";
       pathEl.style.transition = "opacity 150ms ease";
 
-      pathEl.addEventListener("mouseenter", (e) => {
-        pathEl.style.opacity = "0.8";
-        setHoveredPath(node.data.path);
-        if (tooltipRef.current) {
-          tooltipRef.current.style.display = "block";
-          tooltipRef.current.innerHTML = `
-            <div style="color: #5eead4; margin-bottom: 2px;">${node.data.name}</div>
-            <div>${formatBytes(node.value ?? 0)} <span style="color: #4a5568;">|</span> ${formatPercent(node.value ?? 0, root.value ?? 1)}</div>
-          `;
-        }
+      pathEl.addEventListener('mouseenter', () => {
+        pathEl.style.opacity = '0.8';
+        if (!tooltip) return;
+
+        const name = document.createElement('div');
+        name.className = 'mb-0.5 text-[var(--color-teal-5)]';
+        name.textContent = node.data.name;
+        const size = document.createElement('div');
+        const bytes = formatBytes(node.value ?? 0);
+        const percent = formatPercent(node.value ?? 0, root.value ?? 1);
+        size.textContent = `${bytes} | ${percent}`;
+        tooltip.replaceChildren(name, size);
+        tooltip.style.display = 'block';
       });
 
       pathEl.addEventListener("mousemove", (e) => {
@@ -111,7 +114,6 @@ export function SunburstChart({ data, onNavigate }: Props) {
 
       pathEl.addEventListener("mouseleave", () => {
         pathEl.style.opacity = "1";
-        setHoveredPath(null);
         if (tooltipRef.current) {
           tooltipRef.current.style.display = "none";
         }
