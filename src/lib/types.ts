@@ -1,4 +1,4 @@
-import type { ScanScope } from '@/lib/scan-options';
+import type { ScanScope } from "@/lib/scan-options";
 
 export interface FileNode {
   name: string;

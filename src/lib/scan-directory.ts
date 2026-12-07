@@ -1,37 +1,37 @@
-import { lstat, readdir } from 'node:fs/promises';
-import path from 'node:path';
-import type { FileNode } from '@/lib/types';
+import { lstat, readdir } from "node:fs/promises";
+import path from "node:path";
+import type { FileNode } from "@/lib/types";
 
 const SCAN_CONCURRENCY = 4;
 
 const IGNORED = new Set([
-  'node_modules',
-  '.git',
-  '.next',
-  '.DS_Store',
-  '__pycache__',
-  '.Trash',
-  '.Spotlight-V100',
-  '.fseventsd',
-  '.DocumentRevisions-V100',
-  '.TemporaryItems',
-  '.vol',
+  "node_modules",
+  ".git",
+  ".next",
+  ".DS_Store",
+  "__pycache__",
+  ".Trash",
+  ".Spotlight-V100",
+  ".fseventsd",
+  ".DocumentRevisions-V100",
+  ".TemporaryItems",
+  ".vol",
 ]);
 
 // These special volumes duplicate paths already visible elsewhere on macOS.
 const APFS_SKIP_VOLUMES = new Set([
-  'Data',
-  'BaseSystem',
-  'Recovery',
-  'Preboot',
-  'VM',
-  'Update',
-  'FieldService',
-  'FieldServiceDiagnostic',
-  'FieldServiceRepair',
-  'Hardware',
-  'iSCPreboot',
-  'xarts',
+  "Data",
+  "BaseSystem",
+  "Recovery",
+  "Preboot",
+  "VM",
+  "Update",
+  "FieldService",
+  "FieldServiceDiagnostic",
+  "FieldServiceRepair",
+  "Hardware",
+  "iSCPreboot",
+  "xarts",
 ]);
 
 interface DirectoryScan {
@@ -41,10 +41,10 @@ interface DirectoryScan {
 }
 
 function isHidden(name: string, parentPath: string) {
-  if (name.startsWith('.')) return true;
+  if (name.startsWith(".")) return true;
 
-  return name === 'Library' && (
-    path.basename(parentPath) === 'Users' || path.basename(path.dirname(parentPath)) === 'Users'
+  return (
+    name === "Library" && (path.basename(parentPath) === "Users" || path.basename(path.dirname(parentPath)) === "Users")
   );
 }
 
@@ -79,7 +79,7 @@ async function readDirectory(
       const index = nextEntry++;
       const entry = entries[index];
       if (IGNORED.has(entry.name) || entry.isSymbolicLink()) continue;
-      if (dirPath === '/System/Volumes' && APFS_SKIP_VOLUMES.has(entry.name)) continue;
+      if (dirPath === "/System/Volumes" && APFS_SKIP_VOLUMES.has(entry.name)) continue;
 
       const fullPath = path.join(dirPath, entry.name);
       if (excludedPaths?.has(fullPath)) continue;
@@ -138,7 +138,7 @@ async function readDirectory(
     ]);
   }
 
-  const visibleChildren = children?.filter((child) => child !== undefined);
+  const visibleChildren = children?.filter(child => child !== undefined);
   return { size, fileCount, children: visibleChildren && groupChildren(dirPath, visibleChildren) };
 }
 

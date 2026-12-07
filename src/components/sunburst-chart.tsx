@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback } from "react";
 import * as d3Hierarchy from "d3-hierarchy";
 import * as d3Shape from "d3-shape";
 import * as d3Interpolate from "d3-interpolate";
@@ -15,16 +15,7 @@ interface Props {
 
 type HierarchyNode = d3Hierarchy.HierarchyRectangularNode<FileNode>;
 
-const TEAL_RANGE = [
-  "#0d3b3e",
-  "#115555",
-  "#146b6d",
-  "#178585",
-  "#1a9e9e",
-  "#22b8b8",
-  "#2dd4bf",
-  "#5eead4",
-];
+const TEAL_RANGE = ["#0d3b3e", "#115555", "#146b6d", "#178585", "#1a9e9e", "#22b8b8", "#2dd4bf", "#5eead4"];
 
 export function SunburstChart({ data, onNavigate }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -39,7 +30,7 @@ export function SunburstChart({ data, onNavigate }: Props) {
 
     const root = d3Hierarchy
       .hierarchy(data)
-      .sum((d) => (d.children ? 0 : d.size))
+      .sum(d => (d.children ? 0 : d.size))
       .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 
     const partition = d3Hierarchy.partition<FileNode>().size([2 * Math.PI, radius - innerRadius]);
@@ -52,36 +43,32 @@ export function SunburstChart({ data, onNavigate }: Props) {
 
     const arc = d3Shape
       .arc<HierarchyNode>()
-      .startAngle((d) => d.x0)
-      .endAngle((d) => d.x1)
-      .innerRadius((d) => d.y0 + innerRadius)
-      .outerRadius((d) => d.y1 + innerRadius - 1)
+      .startAngle(d => d.x0)
+      .endAngle(d => d.x1)
+      .innerRadius(d => d.y0 + innerRadius)
+      .outerRadius(d => d.y1 + innerRadius - 1)
       .padAngle(0.004)
       .padRadius(radius / 2);
 
     const svg = svgRef.current;
     const tooltip = tooltipRef.current;
-    if (tooltip) tooltip.style.display = 'none';
+    if (tooltip) tooltip.style.display = "none";
 
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.setAttribute("transform", `translate(${radius},${radius})`);
     svg.replaceChildren(g);
 
-    const nodes = root.descendants().filter((d) => d.depth > 0);
+    const nodes = root.descendants().filter(d => d.depth > 0);
 
     for (const node of nodes) {
       const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
 
-      const topAncestor = node.ancestors().find((a) => a.depth === 1);
-      const topIndex = topAncestor
-        ? root.children?.indexOf(topAncestor) ?? 0
-        : 0;
+      const topAncestor = node.ancestors().find(a => a.depth === 1);
+      const topIndex = topAncestor ? (root.children?.indexOf(topAncestor) ?? 0) : 0;
       const baseColor = colorScale(String(topIndex));
 
       const depthFactor = 1 - (node.depth - 1) * 0.15;
-      const color = d3Interpolate.interpolateRgb(baseColor, "#0a0e14")(
-        1 - depthFactor
-      );
+      const color = d3Interpolate.interpolateRgb(baseColor, "#0a0e14")(1 - depthFactor);
 
       pathEl.setAttribute("d", arc(node as HierarchyNode) || "");
       pathEl.setAttribute("fill", color);
@@ -90,22 +77,22 @@ export function SunburstChart({ data, onNavigate }: Props) {
       pathEl.style.cursor = node.children ? "pointer" : "default";
       pathEl.style.transition = "opacity 150ms ease";
 
-      pathEl.addEventListener('mouseenter', () => {
-        pathEl.style.opacity = '0.8';
+      pathEl.addEventListener("mouseenter", () => {
+        pathEl.style.opacity = "0.8";
         if (!tooltip) return;
 
-        const name = document.createElement('div');
-        name.className = 'mb-0.5 text-[var(--color-teal-5)]';
+        const name = document.createElement("div");
+        name.className = "mb-0.5 text-[var(--color-teal-5)]";
         name.textContent = node.data.name;
-        const size = document.createElement('div');
+        const size = document.createElement("div");
         const bytes = formatBytes(node.value ?? 0);
         const percent = formatPercent(node.value ?? 0, root.value ?? 1);
         size.textContent = `${bytes} | ${percent}`;
         tooltip.replaceChildren(name, size);
-        tooltip.style.display = 'block';
+        tooltip.style.display = "block";
       });
 
-      pathEl.addEventListener("mousemove", (e) => {
+      pathEl.addEventListener("mousemove", e => {
         if (tooltipRef.current) {
           tooltipRef.current.style.left = `${e.clientX + 12}px`;
           tooltipRef.current.style.top = `${e.clientY - 10}px`;
@@ -155,13 +142,7 @@ export function SunburstChart({ data, onNavigate }: Props) {
 
   return (
     <div className="relative flex items-center justify-center">
-      <svg
-        ref={svgRef}
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        className="max-w-full h-auto"
-      />
+      <svg ref={svgRef} width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="max-w-full h-auto" />
       <div ref={tooltipRef} className="sunburst-tooltip" style={{ display: "none" }} />
     </div>
   );
