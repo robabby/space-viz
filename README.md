@@ -25,12 +25,26 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), enter a directory path (or use the folder browser), and hit Scan.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000), enter a directory path (or use the folder browser), and hit Scan. Use `~` to scan your home directory. The development and production servers both listen only on this Mac.
 
 ## Tech stack
 
 - Next.js 16 + React 19 + TypeScript
+- React Hook Form for the scan form
 - D3 (hierarchy, shape, scale, interpolate) for sunburst chart
 - Recharts for treemap chart
 - Tailwind CSS 4
 - Lucide React icons
+
+## Local checks
+
+Run these with a maintained Node.js release supported by ESLint 10.
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test
+```
+
+The tests start the production build on a temporary loopback port and scan disposable fixture folders.
