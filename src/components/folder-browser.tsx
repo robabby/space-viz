@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useRef, useState } from 'react';
-import { Check, ChevronUp, Folder, FolderOpen, FolderSearch, Home, Loader2, X } from 'lucide-react';
-import type { BrowseResult } from '@/lib/types';
+import { useRef, useState } from "react";
+import { Check, ChevronUp, Folder, FolderOpen, FolderSearch, Home, Loader2, X } from "lucide-react";
+import type { BrowseResult } from "@/lib/types";
 
 interface Props {
   disabled: boolean;
@@ -29,13 +29,13 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
       const data: BrowseResult | { error: string } = await response.json();
       if (controller.signal.aborted) return;
 
-      if ('error' in data) {
+      if ("error" in data) {
         setError(data.error);
       } else {
         setBrowseData(data);
       }
     } catch {
-      if (!controller.signal.aborted) setError('Could not read this folder. Try again.');
+      if (!controller.signal.aborted) setError("Could not read this folder. Try again.");
     } finally {
       if (pending.current === controller) {
         pending.current = null;
@@ -48,7 +48,7 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
     if (!dialog.current || dialog.current.open) return;
     setBrowseData(null);
     dialog.current.showModal();
-    void browse('~');
+    void browse("~");
   }
 
   function handleClose() {
@@ -83,7 +83,7 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
         ref={dialog}
         aria-labelledby="folder-browser-title"
         onClose={handleClose}
-        onPointerDown={(event) => {
+        onPointerDown={event => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
         className="fixed inset-0 m-auto max-h-[90dvh] w-11/12 max-w-lg overflow-y-auto
@@ -114,7 +114,7 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
             bg-[var(--color-panel)] px-4 py-2"
         >
           <span className="flex-1 truncate font-[var(--font-display)] text-xs text-[var(--color-dim)]">
-            {browseData?.current ?? '~'}
+            {browseData?.current ?? "~"}
           </span>
           {loading && (
             <span role="status">
@@ -127,7 +127,7 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
         <div className="flex items-center gap-1 border-b border-[var(--color-ridge)] px-4 py-2">
           <button
             type="button"
-            onClick={() => browse('~')}
+            onClick={() => browse("~")}
             className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-[var(--font-display)]
               text-xs text-[var(--color-dim)] transition-colors hover:bg-[var(--color-ridge)]"
           >
@@ -136,7 +136,7 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => browse('/')}
+            onClick={() => browse("/")}
             className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-[var(--font-display)]
               text-xs text-[var(--color-dim)] transition-colors hover:bg-[var(--color-ridge)]"
           >
@@ -166,7 +166,7 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
               No subdirectories
             </p>
           )}
-          {browseData?.entries.map((entry) => (
+          {browseData?.entries.map(entry => (
             <button
               type="button"
               key={entry.path}
@@ -176,13 +176,13 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
             >
               <Folder
                 size={14}
-                className={entry.name.startsWith('.')
-                  ? 'shrink-0 text-[var(--color-dim)]'
-                  : 'shrink-0 text-[var(--color-teal-3)]'}
+                className={
+                  entry.name.startsWith(".")
+                    ? "shrink-0 text-[var(--color-dim)]"
+                    : "shrink-0 text-[var(--color-teal-3)]"
+                }
               />
-              <span className="truncate font-[var(--font-display)] text-xs">
-                {entry.name}
-              </span>
+              <span className="truncate font-[var(--font-display)] text-xs">{entry.name}</span>
             </button>
           ))}
         </div>

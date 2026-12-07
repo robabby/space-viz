@@ -44,9 +44,7 @@ function mapData(node: FileNode): TreemapItem[] {
     size: child.size,
     color: COLORS[i % COLORS.length],
     node: child,
-    ...(child.children && child.children.length > 0
-      ? { children: mapData(child) }
-      : {}),
+    ...(child.children && child.children.length > 0 ? { children: mapData(child) } : {}),
   }));
 }
 
@@ -97,10 +95,10 @@ function CustomContent(props: Record<string, unknown>) {
           cursor: hasChildren ? "pointer" : "default",
           transition: "opacity 150ms ease",
         }}
-        onMouseEnter={(e) => {
+        onMouseEnter={e => {
           (e.target as SVGRectElement).style.opacity = "0.75";
         }}
-        onMouseLeave={(e) => {
+        onMouseLeave={e => {
           (e.target as SVGRectElement).style.opacity = "1";
         }}
         onClick={() => {
@@ -117,9 +115,7 @@ function CustomContent(props: Record<string, unknown>) {
           fontWeight={500}
           style={{ pointerEvents: "none" }}
         >
-          {name.length > Math.floor(width / 8)
-            ? name.slice(0, Math.floor(width / 8) - 1) + "\u2026"
-            : name}
+          {name.length > Math.floor(width / 8) ? name.slice(0, Math.floor(width / 8) - 1) + "\u2026" : name}
         </text>
       )}
       {showSize && (

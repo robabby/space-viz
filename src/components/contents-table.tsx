@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { ExternalLink, EyeOff, FolderOpen } from 'lucide-react';
-import { formatBytes } from '@/lib/format';
-import type { FileNode } from '@/lib/types';
+import { useState } from "react";
+import { ExternalLink, EyeOff, FolderOpen } from "lucide-react";
+import { formatBytes } from "@/lib/format";
+import type { FileNode } from "@/lib/types";
 
 interface Props {
   data: FileNode;
@@ -17,37 +17,38 @@ export function ContentsTable({ data, onNavigate }: Props) {
   async function reveal(path: string) {
     setError(null);
     try {
-      const response = await fetch('/api/reveal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/reveal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path }),
       });
       if (!response.ok) {
         const result: { error?: string } = await response.json();
-        setError(result.error ?? 'Could not reveal this item in Finder.');
+        setError(result.error ?? "Could not reveal this item in Finder.");
       }
     } catch {
-      setError('Could not reach Space Viz to reveal this item.');
+      setError("Could not reach Space Viz to reveal this item.");
     }
   }
 
   return (
-    <section className="mt-6 overflow-hidden rounded-xl border border-[var(--color-ridge)]
-      bg-[var(--color-hull)]">
-      <h2 className="border-b border-[var(--color-ridge)] px-4 py-3 font-[var(--font-display)]
-        text-xs font-semibold uppercase tracking-wider text-[var(--color-dim)]">
+    <section
+      className="mt-6 overflow-hidden rounded-xl border border-[var(--color-ridge)]
+      bg-[var(--color-hull)]"
+    >
+      <h2
+        className="border-b border-[var(--color-ridge)] px-4 py-3 font-[var(--font-display)]
+        text-xs font-semibold uppercase tracking-wider text-[var(--color-dim)]"
+      >
         Contents
       </h2>
       {error && (
-        <p
-          role="alert"
-          className="px-4 py-2 font-[var(--font-display)] text-xs text-[var(--color-rose)]"
-        >
+        <p role="alert" className="px-4 py-2 font-[var(--font-display)] text-xs text-[var(--color-rose)]">
           {error}
         </p>
       )}
       <ul className="divide-y divide-[var(--color-ridge)]">
-        {data.children.map((child) => {
+        {data.children.map(child => {
           const canNavigate = Boolean(child.children?.length);
           const percent = data.size > 0 ? (child.size / data.size) * 100 : 0;
           const name = (
@@ -72,8 +73,10 @@ export function ContentsTable({ data, onNavigate }: Props) {
           );
           return (
             <li key={child.path} className="flex items-center gap-2 px-4 py-2.5 sm:gap-3">
-              <div className="min-w-0 flex-1 font-[var(--font-display)] text-xs
-                text-[var(--color-bright)]">
+              <div
+                className="min-w-0 flex-1 font-[var(--font-display)] text-xs
+                text-[var(--color-bright)]"
+              >
                 {canNavigate ? (
                   <button
                     type="button"
@@ -85,7 +88,9 @@ export function ContentsTable({ data, onNavigate }: Props) {
                     {name}
                   </button>
                 ) : (
-                  <span className="flex items-center gap-2" title={child.name}>{name}</span>
+                  <span className="flex items-center gap-2" title={child.name}>
+                    {name}
+                  </span>
                 )}
               </div>
               <button
@@ -98,20 +103,26 @@ export function ContentsTable({ data, onNavigate }: Props) {
               >
                 <ExternalLink size={12} />
               </button>
-              <div className="hidden h-1.5 w-32 overflow-hidden rounded-full
-                bg-[var(--color-panel)] sm:block">
+              <div
+                className="hidden h-1.5 w-32 overflow-hidden rounded-full
+                bg-[var(--color-panel)] sm:block"
+              >
                 <div
                   className="h-full rounded-full bg-[var(--color-teal-3)]
                     motion-safe:transition-all"
                   style={{ width: `${Math.max(percent, 0.5)}%` }}
                 />
               </div>
-              <span className="shrink-0 text-right font-[var(--font-display)] text-xs tabular-nums
-                text-[var(--color-dim)] sm:w-20">
+              <span
+                className="shrink-0 text-right font-[var(--font-display)] text-xs tabular-nums
+                text-[var(--color-dim)] sm:w-20"
+              >
                 {formatBytes(child.size)}
               </span>
-              <span className="w-12 shrink-0 text-right font-[var(--font-display)] text-xs
-                tabular-nums text-[var(--color-dim)] sm:w-14">
+              <span
+                className="w-12 shrink-0 text-right font-[var(--font-display)] text-xs
+                tabular-nums text-[var(--color-dim)] sm:w-14"
+              >
                 {percent.toFixed(1)}%
               </span>
             </li>
