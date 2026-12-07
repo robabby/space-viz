@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ExternalLink, EyeOff, FolderOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/format";
 import type { FileNode } from "@/lib/types";
 
@@ -78,31 +79,33 @@ export function ContentsTable({ data, onNavigate }: Props) {
                 text-[var(--color-bright)]"
               >
                 {canNavigate ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     title={child.name}
                     onClick={() => onNavigate(child)}
-                    className="flex w-full items-center gap-2 rounded text-left
-                      hover:text-[var(--color-teal-4)]"
+                    className="w-full justify-start gap-2 border-0 px-0 text-left font-normal text-foreground hover:bg-transparent hover:text-teal-4"
                   >
                     {name}
-                  </button>
+                  </Button>
                 ) : (
                   <span className="flex items-center gap-2" title={child.name}>
                     {name}
                   </span>
                 )}
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 aria-label={`Reveal ${child.name} in Finder`}
                 title="Reveal in Finder"
                 onClick={() => reveal(child.path)}
-                className="shrink-0 rounded p-1 text-[var(--color-dim)] transition-colors
-                  hover:bg-[var(--color-ridge)] hover:text-[var(--color-teal-4)]"
+                className="hover:text-teal-4"
               >
-                <ExternalLink size={12} />
-              </button>
+                <ExternalLink />
+              </Button>
               <div
                 className="hidden h-1.5 w-32 overflow-hidden rounded-full
                 bg-[var(--color-panel)] sm:block"

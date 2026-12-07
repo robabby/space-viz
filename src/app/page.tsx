@@ -7,6 +7,9 @@ import { ContentsTable } from "@/components/contents-table";
 import { FolderBrowser } from "@/components/folder-browser";
 import { SunburstChart } from "@/components/sunburst-chart";
 import { TreemapChart } from "@/components/treemap-chart";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { formatBytes } from "@/lib/format";
 import { DEFAULT_SCAN_DEPTH, isRootPath, SCAN_DEPTHS } from "@/lib/scan-options";
 import type { FormEventHandler } from "react";
@@ -20,11 +23,6 @@ interface ScanFields {
   depth: string;
   scope: ScanScope;
 }
-
-const SELECT_CLASSES =
-  "max-w-full cursor-pointer rounded-lg border border-[var(--color-ridge)] " +
-  "bg-[var(--color-panel)] px-3 py-2.5 font-[var(--font-display)] text-sm " +
-  "text-[var(--color-dim)] focus:border-[var(--color-teal-3)]";
 
 export default function Home() {
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -99,7 +97,7 @@ export default function Home() {
             </h1>
           </div>
           <div className="flex-1" />
-          <span className="text-xs text-[var(--color-muted)] font-[var(--font-display)]">disk space explorer</span>
+          <span className="text-xs text-[var(--color-faint)] font-[var(--font-display)]">disk space explorer</span>
         </div>
       </header>
 
@@ -110,7 +108,7 @@ export default function Home() {
               <label htmlFor="scan-path" className="sr-only">
                 Directory path
               </label>
-              <input
+              <Input
                 id="scan-path"
                 type="text"
                 readOnly={loading}
@@ -120,10 +118,7 @@ export default function Home() {
                 aria-describedby={errors.path ? "scan-error" : undefined}
                 placeholder="Enter directory path..."
                 {...register("path", { required: "Enter a directory path." })}
-                className="w-full rounded-lg border border-[var(--color-ridge)] bg-[var(--color-panel)]
-                  py-2.5 pl-4 pr-12 font-[var(--font-display)] text-sm text-[var(--color-bright)]
-                  placeholder:text-[var(--color-dim)] focus:border-[var(--color-teal-3)]
-                  focus:ring-1 focus:ring-[var(--color-teal-3)] focus:outline-none"
+                className="pr-12"
               />
               <FolderBrowser
                 disabled={loading}
@@ -138,39 +133,26 @@ export default function Home() {
                 <label htmlFor="scan-scope" className="sr-only">
                   Root scan scope
                 </label>
-                <select id="scan-scope" disabled={loading} {...register("scope")} className={SELECT_CLASSES}>
-                  <option value="all">Include mounted volumes</option>
-                  <option value="internal">Internal disk only</option>
-                </select>
+                <NativeSelect id="scan-scope" disabled={loading} {...register("scope")}>
+                  <NativeSelectOption value="all">Include mounted volumes</NativeSelectOption>
+                  <NativeSelectOption value="internal">Internal disk only</NativeSelectOption>
+                </NativeSelect>
               </>
             )}
             <label htmlFor="scan-depth" className="sr-only">
               Chart levels
             </label>
-            <select
-              id="scan-depth"
-              disabled={loading}
-              aria-describedby="scan-depth-note"
-              {...register("depth")}
-              className={SELECT_CLASSES}
-            >
+            <NativeSelect id="scan-depth" disabled={loading} aria-describedby="scan-depth-note" {...register("depth")}>
               {SCAN_DEPTHS.map(depth => (
-                <option key={depth} value={depth}>
+                <NativeSelectOption key={depth} value={depth}>
                   {depth} chart levels
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex items-center gap-2 rounded-lg bg-[var(--color-teal-3)] px-5 py-2.5
-                font-[var(--font-display)] text-sm font-semibold text-[var(--color-void)]
-                transition-colors hover:bg-[var(--color-teal-4)] disabled:cursor-not-allowed
-                disabled:opacity-50"
-            >
-              {loading ? <Loader2 size={16} className="motion-safe:animate-spin" /> : <Search size={16} />}
+            </NativeSelect>
+            <Button type="submit" disabled={loading}>
+              {loading ? <Loader2 className="motion-safe:animate-spin" /> : <Search />}
               Scan
-            </button>
+            </Button>
           </form>
           <p id="scan-depth-note" className="mt-2 font-[var(--font-display)] text-xs text-[var(--color-dim)]">
             Totals include files at all depths.
@@ -230,57 +212,54 @@ export default function Home() {
 
               {/* View toggle */}
               <div className="flex items-center bg-[var(--color-hull)] border border-[var(--color-ridge)] rounded-lg p-0.5">
-                <button
+                <Button
                   type="button"
+                  variant={viewMode === "sunburst" ? "secondary" : "ghost"}
+                  size="sm"
                   aria-pressed={viewMode === "sunburst"}
                   onClick={() => setViewMode("sunburst")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-[var(--font-display)] transition-colors ${
-                    viewMode === "sunburst"
-                      ? "bg-[var(--color-teal-1)] text-[var(--color-teal-4)]"
-                      : "text-[var(--color-muted)] hover:text-[var(--color-dim)]"
-                  }`}
                 >
-                  <Disc3 size={13} />
+                  <Disc3 className="size-3.5" />
                   Sunburst
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant={viewMode === "treemap" ? "secondary" : "ghost"}
+                  size="sm"
                   aria-pressed={viewMode === "treemap"}
                   onClick={() => setViewMode("treemap")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-[var(--font-display)] transition-colors ${
-                    viewMode === "treemap"
-                      ? "bg-[var(--color-teal-1)] text-[var(--color-teal-4)]"
-                      : "text-[var(--color-muted)] hover:text-[var(--color-dim)]"
-                  }`}
                 >
-                  <LayoutGrid size={13} />
+                  <LayoutGrid className="size-3.5" />
                   Treemap
-                </button>
+                </Button>
               </div>
             </div>
 
             {/* Breadcrumbs */}
             {breadcrumbs.length > 0 && (
               <div className="mb-4 flex flex-wrap items-center gap-1 text-xs font-[var(--font-display)]">
-                <button
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
                   onClick={() => handleBreadcrumbClick(-1)}
-                  className="max-w-full truncate text-[var(--color-teal-4)] hover:text-[var(--color-teal-5)]"
+                  className="max-w-full border-0 px-0 font-normal"
                 >
-                  {result.root.name}
-                </button>
+                  <span className="truncate">{result.root.name}</span>
+                </Button>
                 {breadcrumbs.map((crumb, i) => (
                   <span key={crumb.path} className="flex max-w-full items-center gap-1">
-                    <ChevronRight size={12} className="text-[var(--color-muted)]" />
-                    <button
+                    <ChevronRight size={12} className="shrink-0 text-faint" />
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="xs"
+                      aria-current={i === breadcrumbs.length - 1 ? "location" : undefined}
                       onClick={() => handleBreadcrumbClick(i)}
-                      className={`truncate transition-colors ${
-                        i === breadcrumbs.length - 1
-                          ? "text-[var(--color-bright)]"
-                          : "text-[var(--color-teal-4)] hover:text-[var(--color-teal-5)]"
-                      }`}
+                      className="min-w-0 shrink border-0 px-0 font-normal aria-[current=location]:text-foreground"
                     >
-                      {crumb.name}
-                    </button>
+                      <span className="truncate">{crumb.name}</span>
+                    </Button>
                   </span>
                 ))}
               </div>

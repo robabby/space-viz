@@ -2,6 +2,17 @@
 
 import { useRef, useState } from "react";
 import { Check, ChevronUp, Folder, FolderOpen, FolderSearch, Home, Loader2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import type { BrowseResult } from "@/lib/types";
 
 interface Props {
@@ -10,8 +21,9 @@ interface Props {
 }
 
 export function FolderBrowser({ disabled, onSelect }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const folderList = useRef<HTMLDivElement>(null);
   const pending = useRef<AbortController | null>(null);
+  const [open, setOpen] = useState(false);
   const [browseData, setBrowseData] = useState<BrowseResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,178 +56,131 @@ export function FolderBrowser({ disabled, onSelect }: Props) {
     }
   }
 
-  function open() {
-    if (!dialog.current || dialog.current.open) return;
-    setBrowseData(null);
-    dialog.current.showModal();
-    void browse("~");
-  }
-
-  function handleClose() {
-    if (dialog.current?.open) return;
-    pending.current?.abort();
-    pending.current = null;
-    setLoading(false);
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (nextOpen) {
+      setBrowseData(null);
+      void browse("~");
+    } else {
+      pending.current?.abort();
+      pending.current = null;
+      setLoading(false);
+    }
   }
 
   function selectFolder() {
     if (!browseData || loading || error) return;
     onSelect(browseData.current);
-    dialog.current?.close();
+    handleOpenChange(false);
   }
 
   return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label="Browse folders"
-        title="Browse folders"
-        disabled={disabled}
-        onClick={open}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5
-          text-[var(--color-dim)] transition-colors hover:bg-[var(--color-ridge)]
-          hover:text-[var(--color-teal-4)] disabled:opacity-50"
-      >
-        <FolderSearch size={16} />
-      </button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="folder-browser-title"
-        onClose={handleClose}
-        onPointerDown={event => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
-        }}
-        className="fixed inset-0 m-auto max-h-[90dvh] w-11/12 max-w-lg overflow-y-auto
-          rounded-xl border border-[var(--color-ridge)] bg-[var(--color-hull)]
-          text-[var(--color-bright)] backdrop:bg-black/60"
-      >
-        <div className="flex items-center gap-3 border-b border-[var(--color-ridge)] px-4 py-3">
-          <FolderOpen size={16} className="text-[var(--color-teal-4)]" />
-          <h2
-            id="folder-browser-title"
-            className="flex-1 font-[var(--font-display)] text-sm font-semibold text-[var(--color-white)]"
-          >
-            Browse Folders
-          </h2>
-          <button
-            type="button"
-            aria-label="Close folder picker"
-            onClick={() => dialog.current?.close()}
-            className="rounded p-1 text-[var(--color-dim)] transition-colors
-              hover:bg-[var(--color-ridge)] hover:text-[var(--color-bright)]"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        <div
-          className="flex items-center gap-2 border-b border-[var(--color-ridge)]
-            bg-[var(--color-panel)] px-4 py-2"
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Browse folders"
+          title="Browse folders"
+          disabled={disabled}
+          className="absolute top-1/2 right-1.5 -translate-y-1/2 hover:text-teal-4"
         >
-          <span className="flex-1 truncate font-[var(--font-display)] text-xs text-[var(--color-dim)]">
+          <FolderSearch />
+        </Button>
+      </DialogTrigger>
+
+      <DialogContent className="flex flex-col">
+        <DialogHeader className="shrink-0 border-b border-border px-4 py-2.5">
+          <FolderOpen className="size-4 shrink-0 text-teal-4" />
+          <DialogTitle className="flex-1">Browse Folders</DialogTitle>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label="Close folder picker">
+              <X className="size-4" />
+            </Button>
+          </DialogClose>
+        </DialogHeader>
+
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted px-4 py-2">
+          <span className="flex-1 truncate font-display text-xs text-muted-foreground">
             {browseData?.current ?? "~"}
           </span>
           {loading && (
             <span role="status">
               <span className="sr-only">Loading folders</span>
-              <Loader2 size={12} className="motion-safe:animate-spin text-[var(--color-teal-4)]" />
+              <Loader2 className="size-3 text-teal-4 motion-safe:animate-spin" />
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1 border-b border-[var(--color-ridge)] px-4 py-2">
-          <button
-            type="button"
-            onClick={() => browse("~")}
-            className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-[var(--font-display)]
-              text-xs text-[var(--color-dim)] transition-colors hover:bg-[var(--color-ridge)]"
-          >
-            <Home size={12} />
+        <div className="flex shrink-0 items-center gap-1 border-b border-border px-4 py-1.5">
+          <Button type="button" variant="ghost" size="sm" onClick={() => browse("~")}>
+            <Home />
             Home
-          </button>
-          <button
-            type="button"
-            onClick={() => browse("/")}
-            className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-[var(--font-display)]
-              text-xs text-[var(--color-dim)] transition-colors hover:bg-[var(--color-ridge)]"
-          >
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => browse("/")}>
             Root
-          </button>
+          </Button>
           {browseData && browseData.parent !== browseData.current && (
-            <button
-              type="button"
-              onClick={() => browse(browseData.parent)}
-              className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-[var(--font-display)]
-                text-xs text-[var(--color-dim)] transition-colors hover:bg-[var(--color-ridge)]"
-            >
-              <ChevronUp size={12} />
+            <Button type="button" variant="ghost" size="sm" onClick={() => browse(browseData.parent)}>
+              <ChevronUp />
               Up
-            </button>
+            </Button>
           )}
         </div>
 
         {error && (
-          <p role="alert" className="px-4 py-3 font-[var(--font-display)] text-xs text-[var(--color-rose)]">
+          <p role="alert" className="px-4 py-3 font-display text-xs text-destructive">
             {error}
           </p>
         )}
-        <div className="max-h-80 overflow-y-auto" aria-busy={loading}>
+        <div
+          ref={folderList}
+          role="group"
+          aria-label="Folders"
+          aria-busy={loading}
+          tabIndex={-1}
+          className="max-h-80 min-h-0 overflow-y-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+        >
           {browseData?.entries.length === 0 && !loading && !error && (
-            <p className="px-4 py-8 text-center font-[var(--font-display)] text-xs text-[var(--color-dim)]">
-              No subdirectories
-            </p>
+            <p className="px-4 py-8 text-center font-display text-xs text-muted-foreground">No subdirectories</p>
           )}
           {browseData?.entries.map(entry => (
-            <button
+            <Button
               type="button"
               key={entry.path}
-              onClick={() => browse(entry.path)}
-              className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors
-                hover:bg-[var(--color-panel)] focus-visible:outline-offset-[-2px]"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                // Keep keyboard focus in the list when the selected row is replaced.
+                folderList.current?.focus({ preventScroll: true });
+                void browse(entry.path);
+              }}
+              className="w-full justify-start gap-3 rounded-none border-0 px-4 text-left font-normal text-foreground hover:bg-muted focus-visible:outline-offset-[-2px]"
             >
               <Folder
-                size={14}
-                className={
-                  entry.name.startsWith(".")
-                    ? "shrink-0 text-[var(--color-dim)]"
-                    : "shrink-0 text-[var(--color-teal-3)]"
-                }
+                className={entry.name.startsWith(".") ? "size-3.5 text-muted-foreground" : "size-3.5 text-teal-3"}
               />
-              <span className="truncate font-[var(--font-display)] text-xs">{entry.name}</span>
-            </button>
+              <span className="truncate">{entry.name}</span>
+            </Button>
           ))}
         </div>
 
-        <div
-          className="flex items-center justify-end gap-3 border-t border-[var(--color-ridge)]
-            bg-[var(--color-panel)] px-4 py-3"
-        >
-          <span className="mr-auto hidden truncate font-[var(--font-display)] text-xs text-[var(--color-dim)] sm:block">
+        <DialogFooter className="shrink-0 border-t border-border bg-muted px-4 py-3">
+          <DialogDescription className="mr-auto hidden truncate sm:block">
             Select current folder or navigate deeper
-          </span>
-          <button
-            type="button"
-            onClick={() => dialog.current?.close()}
-            className="rounded-md border border-[var(--color-ridge)] px-3 py-1.5
-              font-[var(--font-display)] text-xs font-medium text-[var(--color-dim)]
-              transition-colors hover:bg-[var(--color-ridge)] hover:text-[var(--color-bright)]"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={selectFolder}
-            disabled={loading || !browseData || Boolean(error)}
-            className="flex items-center gap-1.5 rounded-md bg-[var(--color-teal-3)] px-3 py-1.5
-              font-[var(--font-display)] text-xs font-semibold text-[var(--color-void)]
-              transition-colors hover:bg-[var(--color-teal-4)] disabled:opacity-50"
-          >
-            <Check size={12} />
+          </DialogDescription>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" size="sm">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button type="button" size="sm" onClick={selectFolder} disabled={loading || !browseData || Boolean(error)}>
+            <Check />
             Select
-          </button>
-        </div>
-      </dialog>
-    </>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
