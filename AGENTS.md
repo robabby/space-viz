@@ -19,11 +19,9 @@ pnpm start            # Start production server
 - Prefer `import type` for type-only imports
 
 ### Formatting
-- 2-space indentation
-- Single quotes for strings
-- Semicolons at end of statements
-- Max 100 chars per line; break after `=` in object literals
-- No trailing commas in JSX
+
+Use the Prettier settings in `.prettierrc.json` for code and configuration files.
+Run `pnpm format` to apply them and `pnpm format:check` to verify formatting.
 
 ### Naming Conventions
 - Components: PascalCase (`FileNodeTree`, `SunburstChart`)
