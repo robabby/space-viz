@@ -1,3 +1,5 @@
+import type { ScanScope } from '@/lib/scan-options';
+
 export interface FileNode {
   name: string;
   size: number;
@@ -11,6 +13,7 @@ export interface ScanResult {
   totalSize: number;
   fileCount: number;
   scanDuration: number;
+  scope: ScanScope;
 }
 
 export interface BrowseResult {

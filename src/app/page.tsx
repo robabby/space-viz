@@ -2,14 +2,15 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { ChevronRight, Clock, Disc3, Files, HardDrive, LayoutGrid, Loader2, Search } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { ContentsTable } from '@/components/contents-table';
 import { FolderBrowser } from '@/components/folder-browser';
 import { SunburstChart } from '@/components/sunburst-chart';
 import { TreemapChart } from '@/components/treemap-chart';
 import { formatBytes } from '@/lib/format';
-import { DEFAULT_SCAN_DEPTH, SCAN_DEPTHS } from '@/lib/scan-options';
+import { DEFAULT_SCAN_DEPTH, isRootPath, SCAN_DEPTHS } from '@/lib/scan-options';
 import type { FormEventHandler } from 'react';
+import type { ScanScope } from '@/lib/scan-options';
 import type { FileNode, ScanResult } from '@/lib/types';
 
 type ViewMode = 'sunburst' | 'treemap';
@@ -17,7 +18,12 @@ type ViewMode = 'sunburst' | 'treemap';
 interface ScanFields {
   path: string;
   depth: string;
+  scope: ScanScope;
 }
+
+const SELECT_CLASSES = 'max-w-full cursor-pointer rounded-lg border border-[var(--color-ridge)] ' +
+  'bg-[var(--color-panel)] px-3 py-2.5 font-[var(--font-display)] text-sm ' +
+  'text-[var(--color-dim)] focus:border-[var(--color-teal-3)]';
 
 export default function Home() {
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -25,6 +31,7 @@ export default function Home() {
   const [breadcrumbs, setBreadcrumbs] = useState<FileNode[]>([]);
   const scanPending = useRef(false);
   const {
+    control,
     register,
     handleSubmit,
     setValue,
@@ -32,9 +39,10 @@ export default function Home() {
     clearErrors,
     formState: { errors, isSubmitting: loading },
   } = useForm<ScanFields>({
-    defaultValues: { path: '~', depth: String(DEFAULT_SCAN_DEPTH) },
+    defaultValues: { path: '~', depth: String(DEFAULT_SCAN_DEPTH), scope: 'all' },
   });
 
+  const rootSelected = isRootPath(useWatch({ control, name: 'path' }));
   const currentData = breadcrumbs.at(-1) ?? result?.root;
   const error = errors.path?.message ?? errors.root?.scan?.message;
 
@@ -47,6 +55,9 @@ export default function Home() {
       await handleSubmit(async (fields) => {
         try {
           const params = new URLSearchParams({ path: fields.path, depth: fields.depth });
+          if (fields.scope === 'internal' && isRootPath(fields.path)) {
+            params.set('scope', fields.scope);
+          }
           const response = await fetch(`/api/scan?${params}`);
           const data: ScanResult | { error: string } = await response.json();
           if ('error' in data) {
@@ -121,17 +132,30 @@ export default function Home() {
                 }}
               />
             </div>
-            <label htmlFor="scan-depth" className="sr-only">Chart depth</label>
+            {rootSelected && (
+              <>
+                <label htmlFor="scan-scope" className="sr-only">Root scan scope</label>
+                <select
+                  id="scan-scope"
+                  disabled={loading}
+                  {...register('scope')}
+                  className={SELECT_CLASSES}
+                >
+                  <option value="all">Include mounted volumes</option>
+                  <option value="internal">Internal disk only</option>
+                </select>
+              </>
+            )}
+            <label htmlFor="scan-depth" className="sr-only">Chart levels</label>
             <select
               id="scan-depth"
               disabled={loading}
+              aria-describedby="scan-depth-note"
               {...register('depth')}
-              className="cursor-pointer rounded-lg border border-[var(--color-ridge)]
-                bg-[var(--color-panel)] px-3 py-2.5 font-[var(--font-display)] text-sm
-                text-[var(--color-dim)] focus:border-[var(--color-teal-3)]"
+              className={SELECT_CLASSES}
             >
               {SCAN_DEPTHS.map((depth) => (
-                <option key={depth} value={depth}>{depth} levels</option>
+                <option key={depth} value={depth}>{depth} chart levels</option>
               ))}
             </select>
             <button
@@ -146,6 +170,12 @@ export default function Home() {
               Scan
             </button>
           </form>
+          <p
+            id="scan-depth-note"
+            className="mt-2 font-[var(--font-display)] text-xs text-[var(--color-dim)]"
+          >
+            Totals include files at all depths.
+          </p>
           {error && (
             <p id="scan-error" role="alert" className="mt-2 font-[var(--font-display)] text-sm text-[var(--color-rose)]">
               {error}
@@ -199,6 +229,11 @@ export default function Home() {
                 <Clock size={13} className="text-[var(--color-teal-3)]" />
                 {result.scanDuration}ms
               </div>
+              {result.scope === 'internal' && (
+                <span className="font-[var(--font-display)] text-xs text-[var(--color-dim)]">
+                  Internal disk only
+                </span>
+              )}
 
               <div className="flex-1" />
 
