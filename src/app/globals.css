@@ -8,7 +8,7 @@
   --color-hull: #111720;
   --color-panel: #161d2a;
   --color-ridge: #1e2738;
-  --color-muted: #4a5568;
+  --color-faint: #4a5568;
   --color-dim: #8694a8;
   --color-bright: #c9d6e3;
   --color-white: #edf2f7;
@@ -24,6 +24,24 @@
   --color-rose: #f43f5e;
 }
 
+@theme inline {
+  --color-foreground: var(--color-bright);
+  --color-primary: var(--color-teal-3);
+  --color-primary-foreground: var(--color-void);
+  --color-secondary: var(--color-teal-1);
+  --color-secondary-foreground: var(--color-teal-4);
+  --color-muted: var(--color-panel);
+  --color-muted-foreground: var(--color-dim);
+  --color-accent: var(--color-ridge);
+  --color-accent-foreground: var(--color-bright);
+  --color-popover: var(--color-hull);
+  --color-popover-foreground: var(--color-bright);
+  --color-destructive: var(--color-rose);
+  --color-border: var(--color-ridge);
+  --color-input: var(--color-ridge);
+  --color-ring: var(--color-teal-4);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -36,6 +54,10 @@ body {
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   :where(button, select):focus-visible {
     outline: 2px solid var(--color-teal-4);
     outline-offset: 2px;
