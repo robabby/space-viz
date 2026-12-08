@@ -86,7 +86,7 @@ export function SunburstChart({ data, onNavigate }: Props) {
         name.textContent = node.data.name;
         const size = document.createElement("div");
         const bytes = formatBytes(node.value ?? 0);
-        const percent = formatPercent(node.value ?? 0, root.value ?? 1);
+        const percent = formatPercent(node.value ?? 0, data.size);
         size.textContent = `${bytes} | ${percent}`;
         tooltip.replaceChildren(name, size);
         tooltip.style.display = "block";
@@ -122,7 +122,7 @@ export function SunburstChart({ data, onNavigate }: Props) {
     centerText.setAttribute("fill", "#8694a8");
     centerText.setAttribute("font-family", "'JetBrains Mono', monospace");
     centerText.setAttribute("font-size", "11");
-    centerText.textContent = "TOTAL";
+    centerText.textContent = "FOLDER TOTAL";
     g.appendChild(centerText);
 
     const sizeText = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -132,7 +132,7 @@ export function SunburstChart({ data, onNavigate }: Props) {
     sizeText.setAttribute("font-family", "'JetBrains Mono', monospace");
     sizeText.setAttribute("font-size", "16");
     sizeText.setAttribute("font-weight", "700");
-    sizeText.textContent = formatBytes(root.value ?? 0);
+    sizeText.textContent = formatBytes(data.size);
     g.appendChild(sizeText);
   }, [data, onNavigate, radius, innerRadius]);
 

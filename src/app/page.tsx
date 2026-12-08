@@ -190,25 +190,28 @@ export default function Home() {
 
         {result && !loading && currentData && (
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-            {/* Stats bar */}
-            <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <div className="flex items-center gap-2 text-xs font-[var(--font-display)] text-[var(--color-dim)]">
-                <HardDrive size={13} className="text-[var(--color-teal-3)]" />
-                {formatBytes(result.totalSize)}
+            <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+              <div className="w-full min-w-0 space-y-2 font-display text-xs text-muted-foreground sm:w-auto sm:flex-1">
+                <p className="wrap-anywhere">
+                  {error ? "Last successful scan" : "Scanned folder"}{" "}
+                  <span className="text-foreground">{result.root.path}</span>
+                </p>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <span className="flex items-center gap-2">
+                    <HardDrive size={13} className="text-teal-3" aria-hidden="true" />
+                    Scan total <strong className="font-medium text-foreground">{formatBytes(result.totalSize)}</strong>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <Files size={13} className="text-teal-3" aria-hidden="true" />
+                    {result.fileCount.toLocaleString()} {result.fileCount === 1 ? "file" : "files"}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <Clock size={13} className="text-teal-3" aria-hidden="true" />
+                    {result.scanDuration} ms
+                  </span>
+                  {result.scope === "internal" && <span>Internal disk only</span>}
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-xs font-[var(--font-display)] text-[var(--color-dim)]">
-                <Files size={13} className="text-[var(--color-teal-3)]" />
-                {result.fileCount.toLocaleString()} {result.fileCount === 1 ? "file" : "files"}
-              </div>
-              <div className="flex items-center gap-2 text-xs font-[var(--font-display)] text-[var(--color-dim)]">
-                <Clock size={13} className="text-[var(--color-teal-3)]" />
-                {result.scanDuration}ms
-              </div>
-              {result.scope === "internal" && (
-                <span className="font-[var(--font-display)] text-xs text-[var(--color-dim)]">Internal disk only</span>
-              )}
-
-              <div className="flex-1" />
 
               {/* View toggle */}
               <div className="flex items-center bg-[var(--color-hull)] border border-[var(--color-ridge)] rounded-lg p-0.5">
@@ -237,31 +240,37 @@ export default function Home() {
 
             {/* Breadcrumbs */}
             {breadcrumbs.length > 0 && (
-              <div className="mb-4 flex flex-wrap items-center gap-1 text-xs font-[var(--font-display)]">
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  onClick={() => handleBreadcrumbClick(-1)}
-                  className="max-w-full border-0 px-0 font-normal"
-                >
-                  <span className="truncate">{result.root.name}</span>
-                </Button>
-                {breadcrumbs.map((crumb, i) => (
-                  <span key={crumb.path} className="flex max-w-full items-center gap-1">
-                    <ChevronRight size={12} className="shrink-0 text-faint" />
-                    <Button
-                      type="button"
-                      variant="link"
-                      size="xs"
-                      aria-current={i === breadcrumbs.length - 1 ? "location" : undefined}
-                      onClick={() => handleBreadcrumbClick(i)}
-                      className="min-w-0 shrink border-0 px-0 font-normal aria-[current=location]:text-foreground"
-                    >
-                      <span className="truncate">{crumb.name}</span>
-                    </Button>
-                  </span>
-                ))}
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 font-display text-xs">
+                <nav aria-label="Current folder" className="flex min-w-0 flex-wrap items-center gap-1">
+                  <span className="mr-1 text-muted-foreground">Viewing</span>
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="xs"
+                    onClick={() => handleBreadcrumbClick(-1)}
+                    className="max-w-full border-0 px-0 font-normal"
+                  >
+                    <span className="truncate">{result.root.name}</span>
+                  </Button>
+                  {breadcrumbs.map((crumb, i) => (
+                    <span key={crumb.path} className="flex max-w-full items-center gap-1">
+                      <ChevronRight size={12} className="shrink-0 text-faint" />
+                      <Button
+                        type="button"
+                        variant="link"
+                        size="xs"
+                        aria-current={i === breadcrumbs.length - 1 ? "location" : undefined}
+                        onClick={() => handleBreadcrumbClick(i)}
+                        className="min-w-0 shrink border-0 px-0 font-normal aria-[current=location]:text-foreground"
+                      >
+                        <span className="truncate">{crumb.name}</span>
+                      </Button>
+                    </span>
+                  ))}
+                </nav>
+                <p className="text-muted-foreground">
+                  Folder total <strong className="font-medium text-foreground">{formatBytes(currentData.size)}</strong>
+                </p>
               </div>
             )}
 
