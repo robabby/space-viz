@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ExternalLink, EyeOff, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatPercent } from "@/lib/format";
 import type { FileNode } from "@/lib/types";
 
 interface Props {
@@ -37,12 +37,10 @@ export function ContentsTable({ data, onNavigate }: Props) {
       className="mt-6 overflow-hidden rounded-xl border border-[var(--color-ridge)]
       bg-[var(--color-hull)]"
     >
-      <h2
-        className="border-b border-[var(--color-ridge)] px-4 py-3 font-[var(--font-display)]
-        text-xs font-semibold uppercase tracking-wider text-[var(--color-dim)]"
-      >
-        Contents
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3 font-display text-xs text-muted-foreground">
+        <h2 className="font-semibold uppercase tracking-wider">Contents</h2>
+        <p>Percent of this folder</p>
+      </div>
       {error && (
         <p role="alert" className="px-4 py-2 font-[var(--font-display)] text-xs text-[var(--color-rose)]">
           {error}
@@ -126,7 +124,7 @@ export function ContentsTable({ data, onNavigate }: Props) {
                 className="w-12 shrink-0 text-right font-[var(--font-display)] text-xs
                 tabular-nums text-[var(--color-dim)] sm:w-14"
               >
-                {percent.toFixed(1)}%
+                {formatPercent(child.size, data.size)}
               </span>
             </li>
           );
